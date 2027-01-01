@@ -1,0 +1,20 @@
+SIMPLE SCHEDULER
+
+files 
+1. shell.c      
+2. scheduler.c  
+3. scheduler.h  
+4. dummy_main.h 
+5. fib.c, helloworld.c 
+
+DESIGN
+- ./shell ncpu tsclice: forks one scheduler daemon at start-up. every field has a single lock
+- submit ./a.out: the shell forks, the child implements execvp. 
+- the shell publishes the record and writes one byte to a pipe.
+- scheduler loop: admit newly published jobs to the rear of the ready queue, takes up to ncpu jobs from the front and signal them ,SIGSTOP the running jobs that have notfinished and append them to the rear
+- cpu usage: the daemon is asleep during a quantum, and when there is nothing to schedule it blocks on the pipe until a new job is submitted.
+-job termination: jobs are children of the shell, so its SIGCHLD handler reaps them and sets records[i].finished; the scheduler sees this at the end of the quantum
+-completion time = (ticksrun + tickswait) x TSLICE atleast 1, wait time = tickswait x TSLICE.
+-Ctrl d -  the shell waits until all submitted jobs have finished naturally , then terminates the scheduler and prints the table
+-ctrl c- the handler only sets a flag, the shell then terminates the scheduler, kills and reaps jobs that have not completed and prints the table
+
